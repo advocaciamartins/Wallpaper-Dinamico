@@ -17,10 +17,10 @@ if ($DayOfWeek -eq 'Saturday' -or $DayOfWeek -eq 'Sunday') { exit 0 }
 
 # --- COLOQUE SEUS LINKS RAW DO GITHUB AQUI ---
 $Urls = @(
-    "https://raw.githubusercontent.com/infoadvocaciamartins/Wallpaper-Dinamico/refs/heads/main/1.jpeg",
-    "https://raw.githubusercontent.com/infoadvocaciamartins/Wallpaper-Dinamico/refs/heads/main/2.jpeg",
-    "https://raw.githubusercontent.com/infoadvocaciamartins/Wallpaper-Dinamico/refs/heads/main/3.jpeg",
-    "https://raw.githubusercontent.com/infoadvocaciamartins/Wallpaper-Dinamico/refs/heads/main/4.jpeg"
+    "https://raw.githubusercontent.com/advocaciamartins/Wallpaper-Dinamico/refs/heads/main/1.jpeg",
+    "https://raw.githubusercontent.com/advocaciamartins/Wallpaper-Dinamico/refs/heads/main/2.jpeg",
+    "https://raw.githubusercontent.com/advocaciamartins/Wallpaper-Dinamico/refs/heads/main/3.jpeg",
+    "https://raw.githubusercontent.com/advocaciamartins/Wallpaper-Dinamico/refs/heads/main/4.jpeg"
 )
 
 $PastaWallpapers = "$env:LOCALAPPDATA\AdvocaciaMartins\Wallpapers"
