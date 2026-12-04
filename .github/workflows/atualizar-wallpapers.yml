@@ -1,0 +1,43 @@
+name: Atualizar wallpapers
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['wallpapers.txt']
+  schedule:
+    - cron: '17 3 * * *'   # todo dia 00:17 (Brasília) -> troca o mês no dia 1º
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wallpapers
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Organizar pastas e gerar wallpapers.txt
+        env:
+          BRANCH: main
+          MESES_A_FRENTE: '11'
+        run: python3 .github/scripts/atualizar_wallpapers.py
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+          else
+            git commit -m "Atualiza rotação de wallpapers"
+            git push
+          fi
