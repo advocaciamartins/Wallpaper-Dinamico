@@ -92,10 +92,9 @@ def criar_pasta_mes(ano, mes):
         pasta.mkdir(exist_ok=True)
         leia.write_text(
             f"# Wallpapers de {MESES[mes - 1]} {ano}\n\n"
-            "Coloque aqui as imagens deste mês (**JPG ou PNG**): "
-            "**Add file → Upload files** → arraste as imagens → **Commit changes**.\n\n"
-            f"Elas entram nos computadores automaticamente em 1º de {MESES[mes - 1].lower()}. "
-            "Não precisa mexer em mais nada.\n",
+            "Esta pasta é preenchida automaticamente a partir do SharePoint "
+            "(RH → Documentos → Rotação de Wallpapers). Não envie imagens por aqui: "
+            "o que não estiver no SharePoint é apagado na próxima sincronização.\n",
             encoding="utf-8",
         )
         git("add", str(leia))

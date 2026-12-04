@@ -2,11 +2,13 @@
 
 ## Como trocar o wallpaper dos computadores
 
-1. Abra a pasta do mês (ex.: **2027-01 Janeiro**).
-2. Clique em **Add file → Upload files**.
-3. Arraste as imagens (**JPG ou PNG**) e clique em **Commit changes**.
+Os wallpapers **não são enviados por aqui**. Eles são colocados no SharePoint:
 
-Pronto. No dia 1º do mês, as imagens entram em todos os computadores sozinhas.
-Pode enviar com antecedência e em quantas vezes quiser.
+**Recursos Humanos → Documentos → Rotação de Wallpapers → pasta do mês**
 
-> Não mexa nas pastas `arquivo`, `legado`, `.github` nem no arquivo `wallpapers.txt`: eles são cuidados automaticamente.
+Este repositório busca as imagens de lá automaticamente a cada hora, e no dia 1º
+de cada mês as imagens do mês entram em todos os computadores.
+
+> Não mexa em nada aqui: pastas, `arquivo`, `legado`, `.github` e `wallpapers.txt`
+> são cuidados automaticamente. O que for enviado direto aqui e não estiver no
+> SharePoint é apagado na próxima sincronização.

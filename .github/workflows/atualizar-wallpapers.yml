@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore: ['wallpapers.txt']
   schedule:
-    - cron: '17 3 * * *'   # todo dia 00:17 (Brasília) -> troca o mês no dia 1º
+    - cron: '23 * * * *'   # a cada hora: busca no SharePoint e troca o mês no dia 1º
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,17 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Sincronizar com o SharePoint
+        env:
+          SP_TENANT_ID: ${{ secrets.SP_TENANT_ID }}
+          SP_CLIENT_ID: ${{ secrets.SP_CLIENT_ID }}
+          SP_CLIENT_SECRET: ${{ secrets.SP_CLIENT_SECRET }}
+          SP_HOST: advmartins.sharepoint.com
+          SP_SITE: sites/RecursosHumanos
+          SP_PASTA: Rotação de Wallpapers
+          MESES_A_FRENTE: '11'
+        run: python3 .github/scripts/sincronizar_sharepoint.py
 
       - name: Organizar pastas e gerar wallpapers.txt
         env:

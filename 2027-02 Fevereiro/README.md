@@ -1,5 +1,3 @@
 # Wallpapers de Fevereiro 2027
 
-Coloque aqui as imagens deste mês (**JPG ou PNG**): **Add file → Upload files** → arraste as imagens → **Commit changes**.
-
-Elas entram nos computadores automaticamente em 1º de fevereiro. Não precisa mexer em mais nada.
+Esta pasta é preenchida automaticamente a partir do SharePoint (RH → Documentos → Rotação de Wallpapers). Não envie imagens por aqui: o que não estiver no SharePoint é apagado na próxima sincronização.
