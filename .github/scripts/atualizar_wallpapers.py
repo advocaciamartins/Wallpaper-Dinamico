@@ -4,16 +4,17 @@ Rotacao de wallpapers por pasta de mes.
 
 Estrutura:
   "2026-12 Dezembro/", "2027-01 Janeiro/", ...  -> uma pasta por mes
-  arquivo/                                      -> meses que ja passaram
+  arquivadas/                                   -> meses que ja passaram
   wallpapers.txt                                -> lido pelos PCs (gerado aqui)
 
 Regras (rodam a cada envio e todo dia):
-1. Garante que existam as pastas do mes atual e dos proximos MESES_A_FRENTE meses.
+1. Garante que existam as pastas do mes atual e dos proximos MESES_A_FRENTE meses
+   e remove pastas futuras alem disso que estejam vazias.
 2. Imagem solta fora das pastas de mes (ex.: na raiz) vai para a pasta do mes atual.
    Imagem dentro de subpasta de um mes sobe para a pasta do mes.
 3. Pasta ativa = mes atual, se tiver imagem. Se estiver vazia, continua o ultimo
    mes que teve imagem (os PCs nunca ficam sem wallpaper).
-4. Meses que ja passaram (exceto o ativo) vao para arquivo/.
+4. Meses que ja passaram (exceto o ativo) vao para arquivadas/.
 5. wallpapers.txt = links raw das imagens da pasta ativa.
    Se nao houver nenhuma imagem, falha e NAO mexe no wallpapers.txt.
 """
@@ -26,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ARQUIVO = "arquivo"
+ARQUIVO = "arquivadas"
 LISTA = "wallpapers.txt"
 EXTENSOES = {".jpg", ".jpeg", ".png", ".bmp"}
 FORMATOS_ERRADOS = {".webp", ".heic", ".heif", ".gif", ".tif", ".tiff", ".jfif", ".avif"}
@@ -35,7 +36,7 @@ MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho",
          "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
 PADRAO_PASTA = re.compile(r"^(\d{4})-(\d{2})\b")
 
-MESES_A_FRENTE = int(os.environ.get("MESES_A_FRENTE", "11"))
+MESES_A_FRENTE = int(os.environ.get("MESES_A_FRENTE", "1"))
 BRANCH = os.environ.get("BRANCH", "main")
 REPO = os.environ.get("GITHUB_REPOSITORY", "advocaciamartins/Wallpaper-Dinamico")
 BASE_URL = f"https://raw.githubusercontent.com/{REPO}/refs/heads/{BRANCH}/"
@@ -110,7 +111,19 @@ def main():
     for _ in range(MESES_A_FRENTE + 1):
         criar_pasta_mes(ano, mes)
         ano, mes = (ano + 1, 1) if mes == 12 else (ano, mes + 1)
+    limite = (ano, mes)  # primeiro mes alem do horizonte
     pasta_atual = Path(nome_pasta(*atual))
+
+    # 1b) Pastas futuras alem do horizonte: remove se estiverem vazias (so o README)
+    for p in sorted(Path(".").iterdir()):
+        if p.is_dir() and chave(p) and chave(p) >= limite:
+            if not any(f for f in p.rglob("*") if f.is_file() and f.name != "README.md"):
+                git("rm", "-rq", "--ignore-unmatch", str(p))
+                if p.exists():
+                    for f in sorted(p.rglob("*"), reverse=True):
+                        f.unlink() if f.is_file() else f.rmdir()
+                    p.rmdir()
+                log(f"Pasta futura vazia removida: {p.name}/")
 
     pastas_mes = sorted((p for p in Path(".").iterdir() if p.is_dir() and chave(p)), key=chave)
 
@@ -129,7 +142,7 @@ def main():
             dest = mover(p, pasta_atual)
             log(f"Imagem enviada fora da pasta do mês; movida para {pasta_atual.name}/: {dest.name}", "warning")
 
-    # Formatos errados em qualquer lugar fora do arquivo
+    # Formatos errados em qualquer lugar fora de arquivadas/
     for p in Path(".").rglob("*"):
         if p.is_file() and p.parts[0] not in IGNORAR and p.suffix.lower() in FORMATOS_ERRADOS:
             log(f"Formato não suportado, ignorado: {p} (use JPG ou PNG)", "warning")
@@ -143,7 +156,7 @@ def main():
     if ativa != pasta_atual:
         log(f"A pasta {pasta_atual.name}/ ainda está vazia; mantendo {ativa.name}/ na rotação.", "warning")
 
-    # 4) Meses passados (menos o ativo) -> arquivo/
+    # 4) Meses passados (menos o ativo) -> arquivadas/
     for pasta in pastas_mes:
         if chave(pasta) < atual and pasta != ativa:
             dest = Path(ARQUIVO) / pasta.name

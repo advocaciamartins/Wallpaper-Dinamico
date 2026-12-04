@@ -32,13 +32,13 @@ jobs:
           SP_HOST: advmartins.sharepoint.com
           SP_SITE: sites/RecursosHumanos
           SP_PASTA: Rotação de Wallpapers
-          MESES_A_FRENTE: '11'
+          MESES_A_FRENTE: '1'
         run: python3 .github/scripts/sincronizar_sharepoint.py
 
       - name: Organizar pastas e gerar wallpapers.txt
         env:
           BRANCH: main
-          MESES_A_FRENTE: '11'
+          MESES_A_FRENTE: '1'
         run: python3 .github/scripts/atualizar_wallpapers.py
 
       - name: Commit

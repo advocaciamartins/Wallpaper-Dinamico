@@ -7,9 +7,10 @@ o que foi apagado la, sai daqui. Depois disso o atualizar_wallpapers.py
 gera o wallpapers.txt normalmente.
 
 No SharePoint (pasta SP_PASTA):
-  - cria as pastas do mes atual e dos proximos MESES_A_FRENTE meses e a pasta "Arquivo";
+  - cria as pastas do mes atual e dos proximos MESES_A_FRENTE meses e a pasta "Arquivadas";
+  - remove (para a lixeira) pastas futuras alem disso que estejam vazias;
   - imagem solta na raiz vai para a pasta do mes atual;
-  - meses que ja passaram (exceto o que ainda esta no ar) vao para "Arquivo";
+  - meses que ja passaram (exceto o que ainda esta no ar) vao para "Arquivadas";
   - se a pasta do mes no SharePoint estiver vazia e a do repositorio tiver imagens,
     as imagens do repositorio sao copiadas para o SharePoint (evita apagar tudo por engano
     e faz a migracao inicial).
@@ -32,7 +33,8 @@ EXTENSOES = {".jpg", ".jpeg", ".png", ".bmp"}
 MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho",
          "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
 PADRAO_PASTA = re.compile(r"^(\d{4})-(\d{2})\b")
-PASTA_ARQUIVO_SP = "Arquivo"
+PASTA_ARQUIVO_SP = "Arquivadas"
+NOMES_ANTIGOS_ARQUIVO = ["Arquivo"]
 GRAPH = "https://graph.microsoft.com/v1.0"
 LIMITE_UPLOAD_SIMPLES = 4 * 1024 * 1024
 
@@ -119,6 +121,13 @@ class Graph:
         return self._req("PATCH", f"/drives/{drive}/items/{item_id}?@microsoft.graph.conflictBehavior=rename",
                          {"parentReference": {"id": destino_id}})
 
+    def renomear(self, drive, item_id, nome):
+        return self._req("PATCH", f"/drives/{drive}/items/{item_id}", {"name": nome})
+
+    def excluir(self, drive, item_id):
+        """Vai para a lixeira do site (recuperavel)."""
+        return self._req("DELETE", f"/drives/{drive}/items/{item_id}")
+
     def baixar(self, item):
         url = item.get("@microsoft.graph.downloadUrl")
         with urllib.request.urlopen(url) as r:
@@ -152,7 +161,7 @@ def arquivos_recursivos(g, drive, pasta_id, prefixo=""):
     return saida
 
 
-def sincronizar(g, drive, pasta_sp, hoje, meses_a_frente=11, raiz_repo=Path(".")):
+def sincronizar(g, drive, pasta_sp, hoje, meses_a_frente=1, raiz_repo=Path(".")):
     atual = (hoje.year, hoje.month)
 
     raiz = g.item_por_caminho(drive, pasta_sp)
@@ -166,7 +175,24 @@ def sincronizar(g, drive, pasta_sp, hoje, meses_a_frente=11, raiz_repo=Path(".")
         if g.criar_pasta(drive, raiz["id"], nome_pasta(ano, mes)):
             log(f"SharePoint: pasta criada {nome_pasta(ano, mes)}")
         ano, mes = (ano + 1, 1) if mes == 12 else (ano, mes + 1)
-    g.criar_pasta(drive, raiz["id"], PASTA_ARQUIVO_SP)
+    limite = (ano, mes)  # primeiro mes alem do horizonte
+
+    filhos = g.filhos(drive, raiz["id"])
+    nomes = {it["name"]: it for it in filhos if "folder" in it}
+    if PASTA_ARQUIVO_SP not in nomes:
+        antigo = next((nomes[n] for n in NOMES_ANTIGOS_ARQUIVO if n in nomes), None)
+        if antigo:
+            g.renomear(drive, antigo["id"], PASTA_ARQUIVO_SP)
+            log(f"SharePoint: pasta '{antigo['name']}' renomeada para '{PASTA_ARQUIVO_SP}'")
+        else:
+            g.criar_pasta(drive, raiz["id"], PASTA_ARQUIVO_SP)
+
+    # Pastas futuras alem do horizonte: vazias vao para a lixeira
+    for it in filhos:
+        if "folder" in it and chave(it["name"]) and chave(it["name"]) >= limite:
+            if not g.filhos(drive, it["id"]):
+                g.excluir(drive, it["id"])
+                log(f"SharePoint: pasta futura vazia removida: {it['name']}")
 
     filhos = g.filhos(drive, raiz["id"])
     pastas = {it["name"]: it for it in filhos if "folder" in it}
@@ -242,7 +268,7 @@ def main():
     try:
         g = Graph(tenant, cid, secret)
         drive = g.resolver_drive(os.environ["SP_HOST"], os.environ["SP_SITE"])
-        sincronizar(g, drive, os.environ["SP_PASTA"], hoje, int(os.environ.get("MESES_A_FRENTE", "11")))
+        sincronizar(g, drive, os.environ["SP_PASTA"], hoje, int(os.environ.get("MESES_A_FRENTE", "1")))
     except urllib.error.HTTPError as e:
         log(f"Erro do Microsoft Graph {e.code} em {e.url}: {getattr(e, 'corpo', '')[:500]}", "error")
         sys.exit(1)
